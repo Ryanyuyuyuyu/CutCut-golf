@@ -23,11 +23,24 @@ for (const relative of ["index.html", "privacy/index.html", "support/index.html"
     html = html.replace('  <meta property="og:type"', `  <link rel="canonical" href="${origin}/">\n  <meta property="og:url" content="${origin}/">\n  <meta property="og:type"`);
   }
   if (relative === "privacy/index.html") {
-    const original = `Opening this privacy policy or the support page makes a browser request to GitHub Pages. GitHub's handling of that request is governed by the
-        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub General Privacy Statement</a>.`;
-    if (!html.includes(original)) throw new Error("Review the privacy hosting paragraph before deploying.");
-    html = html.replace(original, `Opening this privacy policy or the support page makes a browser request to Cloudflare, which hosts this website.
-        See the <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare Privacy Policy</a> for information about its handling of request data.`);
+    // Keep both language versions in sync. An edited or missing statement
+    // must be reviewed before the site can be published on another host.
+    const githubPolicy = "https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement";
+    const cloudflarePolicy = "https://www.cloudflare.com/privacypolicy/";
+    const statements = [
+      [
+        `打开本政策或支持页时，浏览器会向托管本站的 GitHub Pages 发送请求。有关请求数据的处理方式，请参阅 <a href="${githubPolicy}">GitHub 通用隐私声明</a>。`,
+        `打开本政策或支持页时，浏览器会向托管本站的 Cloudflare 发送请求。有关请求数据的处理方式，请参阅 <a href="${cloudflarePolicy}">Cloudflare 隐私政策</a>。`
+      ],
+      [
+        `Opening this policy or the support page sends a browser request to GitHub Pages, which hosts this site. See the <a href="${githubPolicy}">GitHub General Privacy Statement</a> for how GitHub handles request data.`,
+        `Opening this policy or the support page sends a browser request to Cloudflare, which hosts this site. See the <a href="${cloudflarePolicy}">Cloudflare Privacy Policy</a> for how Cloudflare handles request data.`
+      ]
+    ];
+    for (const [original, replacement] of statements) {
+      if (html.split(original).length !== 2) throw new Error("Review both privacy hosting statements before deploying.");
+      html = html.replace(original, replacement);
+    }
   }
   await writeFile(filename, html);
 }
