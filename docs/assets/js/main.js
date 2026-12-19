@@ -169,32 +169,78 @@
     $$(revealSel).forEach(function (el) { el.classList.add("in"); });
   }
 
-  /* ---------- HOW: sticky phone ---------- */
-  var shots = $$("#howScreen [data-k]");
-  var steps = $$(".step");
-  if ("IntersectionObserver" in window) {
-    var so = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (!e.isIntersecting) return;
-        steps.forEach(function (s) { s.classList.toggle("active", s === e.target); });
-        var k = e.target.getAttribute("data-shot");
-        shots.forEach(function (img) { img.classList.toggle("on", img.getAttribute("data-k") === k); });
+  /* ---------- HOW: one illustration per step, shared across breakpoints ---------- */
+  var steps = $$("#howSteps .step");
+  if (steps.length) {
+    var track = $("#howSteps"), howScreen = $("#howScreen");
+    var prev = $("#stepPrev"), next = $("#stepNext"), count = $("#stepCount");
+    var compact = window.matchMedia("(max-width: 900px)");
+    var shown = -1, isCompact, queued = false;
+    var views = steps.map(function (step, i) {
+      var view = $(".wt-view", step);
+      var header = $("#wtHeader").content.cloneNode(true);
+      var guide = $(".wt-guide", header);
+      var title = $("b", guide);
+      var hint = $(".wt-hint", view);
+      view.dataset.k = step.dataset.shot;
+      $$("h3 span", step).forEach(function (name) {
+        var label = name.cloneNode(true);
+        if (view.dataset.k !== "review") {
+          var number = (i + 1) + (name.dataset.l === "zh" ? " / " : " of ") + steps.length;
+          var prefix = name.dataset.l === "zh" ? "第 " + number + " 步" : "Step " + number;
+          label.textContent = prefix + " · " + name.textContent;
+        }
+        title.appendChild(label);
       });
-    }, { rootMargin: "-45% 0px -45% 0px" });
-    steps.forEach(function (s) { so.observe(s); });
-  }
-  if (steps[0]) {
-    steps[0].classList.add("active");
-    var track = $("#howSteps"), prev = $("#stepPrev"), next = $("#stepNext");
-    var shown = 0;
-    function updateSteps() {
-      if (track.scrollWidth <= track.clientWidth) return;
-      var index = Math.round(track.scrollLeft / (steps[1].offsetLeft - steps[0].offsetLeft));
-      shown = clamp(index, 0, steps.length - 1);
+      if (hint) title.after(hint);
+      steps.forEach(function (_, j) {
+        var bar = document.createElement("i");
+        if (j <= i) bar.classList.add("lit");
+        $(".wt-progress", guide).appendChild(bar);
+      });
+      $(".wt-stack", view).prepend(header);
+      var output = $(".wt-output", view);
+      if (output) output.prepend($("#wtSummary").content.cloneNode(true));
+      return view;
+    });
+
+    function showStep(index) {
+      if (shown === index) return;
+      shown = index;
+      steps.forEach(function (step, i) {
+        step.classList.toggle("active", i === shown);
+        views[i].classList.toggle("on", i === shown);
+      });
       prev.disabled = shown === 0;
       next.disabled = shown === steps.length - 1;
-      var label = (shown + 1) + " / " + steps.length;
-      if ($("#stepCount").textContent !== label) $("#stepCount").textContent = label;
+      count.textContent = (shown + 1) + " / " + steps.length;
+    }
+
+    function updateSteps() {
+      queued = false;
+      if (isCompact !== compact.matches) {
+        isCompact = compact.matches;
+        views.forEach(function (view, i) {
+          (isCompact ? steps[i] : howScreen).appendChild(view);
+        });
+      }
+      if (isCompact) {
+        var stride = steps.length > 1 ? steps[1].offsetLeft - steps[0].offsetLeft : 0;
+        showStep(stride ? clamp(Math.round(track.scrollLeft / stride), 0, steps.length - 1) : 0);
+        return;
+      }
+      var bounds = track.getBoundingClientRect();
+      var center = window.innerHeight / 2;
+      if (bounds.top > center) return showStep(0);
+      if (bounds.bottom < center) return showStep(steps.length - 1);
+      var index = steps.findIndex(function (step) { return step.getBoundingClientRect().bottom > center; });
+      showStep(index === -1 ? steps.length - 1 : index);
+    }
+
+    function scheduleSteps() {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(updateSteps);
     }
     function moveStep(delta) {
       var target = steps[clamp(shown + delta, 0, steps.length - 1)];
@@ -202,8 +248,10 @@
     }
     prev.addEventListener("click", function () { moveStep(-1); });
     next.addEventListener("click", function () { moveStep(1); });
-    track.addEventListener("scroll", updateSteps, { passive: true });
-    window.addEventListener("resize", updateSteps);
+    track.addEventListener("scroll", scheduleSteps, { passive: true });
+    window.addEventListener("scroll", function () { if (!isCompact) scheduleSteps(); }, { passive: true });
+    window.addEventListener("resize", scheduleSteps);
+    langListeners.push(scheduleSteps);
     updateSteps();
   }
 
@@ -242,10 +290,22 @@
   var T = {
     zh: {
       stage1: "1/3 · 选片和裁剪", stage2: "2/3 · 预览和生成", stage3: "3/3 · 保存演示",
-      guide: { review: "拖动两端裁剪，点「保留」选中这一杆。", output: "选择合并或单独生成。随时可以返回修改。", ready: "网页只模拟保存，不会写入相册。", saved: "在 App 里，用自己的练习录像剪一条集锦。" },
-      pending: "待定", kept: "已保留", discarded: "不保留",
+      guide: { review: "拖动两端裁剪，点「保留」选中这一杆。", output: "点「…」预览成片，也可以返回修改。", ready: "网页只模拟保存，不会写入相册。", saved: "在 App 里，用自己的练习录像剪一条集锦。" },
+      titles: { review: "逐段审批", output: "生成成片", ready: "保存与分享", home: "当前项目" },
+      impact: "跳到击球点", hImpact: "已停在击球点。点「重播」查看整段。",
+      play: "播放", pause: "暂停", preview: "成片预览", playResult: "播放成片",
+      sensitivity: ["无关片段较多时，试试保守模式。", "第一次分析，建议先用标准模式。", "漏了几杆时，试试灵敏模式。"],
+      hAnalyze: "已按新时长调整 3 个示例片段。",
+      home: "试剪主页", newSample: "重新试剪", confirmNew: "清空本次选择并重新试剪",
+      resume: "点「继续编辑」回到刚才的进度。",
+      summary: function (n, p) { return "已保留 " + n + " 段 · " + p + " 段待审批"; },
+      partial: "仅使用已保留片段", complete: "逐段审批完成", edit: "修改片段", continueReview: "继续审批",
+      excluded: function (p) { return "还有 " + p + " 段待审批，不会加入本次成片。"; },
+      hShare: "分享演示。App 会打开分享菜单，网页不会发送文件。",
+      hPreview: "按原片顺序播放已保留的片段。",
+      pending: "待审批", kept: "已保留", discarded: "不保留",
       start: "裁剪起点", end: "裁剪终点", prev: "上一段", next: "下一段",
-      cont: function (n) { return n ? "预览已保留的 " + n + " 段 →" : "至少保留一段才能继续"; },
+      cont: function (n) { return "已保留 " + n + " 段" + (n ? " · 去成片 ›" : ""); },
       sec: "秒",
       hTrim: function (status) { return "已调整起止时间，这一段仍为「" + t(status) + "」。" + (status === "pending" ? "点「保留」加入成片。" : ""); },
       hReviewEnd: "这一杆已播完。请选择「保留」或「不保留」，也可以重播。",
@@ -254,15 +314,15 @@
       hKeep: function (n) { return "已保留第 " + n + " 段。"; },
       hDiscard: function (n) { return "第 " + n + " 段不保留，原视频不受影响。"; },
       hUndo: function (n) { return "已撤回第 " + n + " 段的选择。"; },
-      hDone: "三段都已选完，可以预览已保留的片段。",
-      hNone: "至少保留一段才能继续。点「撤回」或选中任意片段，改为「保留」。",
-      hCont: function (k, p) { return "预览已保留的 " + k + " 段。" + (p ? p + " 段待定的不会加入。" : ""); },
+      hDone: "三段都已选完，点「…」可预览成片。",
+      hNone: "至少保留一段才能生成成片。你可以撤回上一步，或重新审批。",
+      hCont: function (k, p) { return "已保留 " + k + " 段" + (p ? "，" + p + " 段待审批。" : "。") + "点「…」可预览成片。"; },
       hFinal: "成片已生成。在 App 里可保存到相册或分享。",
       hSave: "保存演示完成，网页没有写入任何文件。",
       descMerge: function (n, s) { return (n > 1 ? n + " 段合并成一条视频" : "生成一条视频") + "，共 " + s + " 秒。"; },
       descSep: function (n) { return "每段单独生成，共 " + n + " 个视频。"; },
       working: "模拟生成中…",
-      ready: "成片已生成", readySubM: function (n) { return (n > 1 ? n + " 段合成一条视频，" : "") + "尚未保存到相册。"; },
+      ready: "成片待保存", readySubM: function (n) { return (n > 1 ? n + " 段合成一条视频，" : "") + "尚未保存到相册。"; },
       readySubS: function (n) { return n + " 个独立视频，尚未保存到相册。"; },
       save: "模拟保存到相册", saved: "✓ 已保存（演示）", savedTitle: "已保存（演示）", savedSub: "网页没有写入任何文件。",
       mediaManual: "点按播放，试剪示例视频。",
@@ -271,10 +331,22 @@
     },
     en: {
       stage1: "1/3 · Review and trim", stage2: "2/3 · Preview and finalize", stage3: "3/3 · Save demo",
-      guide: { review: "Drag the edges to trim. Tap Keep to pick this swing.", output: "Merge your swings or make one video per swing.", ready: "This demo saves no files to Photos.", saved: "Try editing your own practice video in the app." },
+      guide: { review: "Drag the edges to trim. Tap Keep to pick this swing.", output: "Tap … to preview your edit or go back to review clips.", ready: "This demo saves no files to Photos.", saved: "Try editing your own practice video in the app." },
+      titles: { review: "Review Clips", output: "Finalize Clips", ready: "Save & Share", home: "Current Project" },
+      impact: "Jump to impact", hImpact: "Paused at impact. Tap Replay to see the whole clip.",
+      play: "Play", pause: "Pause", preview: "Preview Edit", playResult: "Play result",
+      sensitivity: ["Try Conservative if you see too many clips.", "Start with Standard for your first analysis.", "Try Sensitive if a swing is missing."],
+      hAnalyze: "New timings applied to the three sample clips.",
+      home: "Demo home", newSample: "Start a new demo", confirmNew: "Clear choices and start over",
+      resume: "Tap Continue Editing to pick up where you left off.",
+      summary: function (n, p) { return n + " kept · " + p + " pending"; },
+      partial: "Kept clips only", complete: "Clip Review Complete", edit: "Edit Clips", continueReview: "Continue Review",
+      excluded: function (p) { return p + " pending clip" + (p === 1 ? " is" : "s are") + " excluded."; },
+      hShare: "The app opens the share sheet. This demo sends no files.",
+      hPreview: "Playing your picks in their original order.",
       pending: "Pending", kept: "Kept", discarded: "Discarded",
       start: "Start", end: "End", prev: "Previous", next: "Next",
-      cont: function (n) { return n ? "Preview " + n + " kept clip" + (n === 1 ? "" : "s") + " →" : "Keep a clip to continue"; },
+      cont: function (n) { return n + " kept" + (n ? " · Finish ›" : ""); },
       sec: "sec",
       hTrim: function (status) { return "Trim updated. This clip is still " + t(status) + "." + (status === "pending" ? " Tap Keep to include it." : ""); },
       hReviewEnd: "Clip finished. Choose Keep or Discard, or tap Replay.",
@@ -283,9 +355,9 @@
       hKeep: function (n) { return "Kept clip " + n + "."; },
       hDiscard: function (n) { return "Discarded clip " + n + ". Your original stays intact."; },
       hUndo: function (n) { return "Undid the decision for clip " + n + "."; },
-      hDone: "All three reviewed. Preview the clips you kept.",
-      hNone: "Keep at least one clip to continue. Tap Undo or select any clip and tap Keep.",
-      hCont: function (k, p) { return "Previewing " + k + " kept clip" + (k > 1 ? "s" : "") + "." + (p ? " Pending clips are excluded." : ""); },
+      hDone: "All three reviewed. Tap … for Preview Edit.",
+      hNone: "Keep at least one clip to continue. Undo your last decision or review again.",
+      hCont: function (k) { return k + " kept clip" + (k > 1 ? "s" : "") + ". Tap … for Preview Edit."; },
       hFinal: "Your edit is ready. In the app, save it to Photos or share it.",
       hSave: "Save demo complete. No files were written.",
       descMerge: function (n, s) { return (n > 1 ? n + " clips merged into one video" : "One video") + ", " + s + " s total."; },
@@ -305,15 +377,18 @@
   var DUR = 24, MIN_LEN = 0.1;
   var IMPACTS = [4.0, 12.0, 20.0];
   var S;
-  function reset() {
+  function reset(before = 3, after = 3, preset = 1) {
     S = {
-      cur: 0, phase: "review", mode: "merge", saved: false, history: [],
-      c: IMPACTS.map(function (x) { return { t: x, start: x - 3, end: x + 3, w0: Math.max(0, x - 6), w1: Math.min(DUR, x + 6), s: "pending" }; }),
+      before: before, after: after, preset: preset,
+      cur: 0, phase: "review", home: false, confirmNew: false, menu: false, mode: "merge", saved: false, history: [],
+      c: IMPACTS.map(function (x) {
+        var clip = { t: x, start: Math.max(0, round1(x - before)), end: Math.min(DUR, round1(x + after)), s: "pending" };
+        fitTrim(clip);
+        return clip;
+      }),
       playlist: null, pi: 0
     };
   }
-  reset();
-
   var fmt = function (x) {
     x = round1(Math.max(0, x));
     var m = Math.floor(x / 60), s = x - m * 60;
@@ -321,13 +396,15 @@
   };
   var round1 = function (x) { return Math.round(x * 10) / 10; };
 
+  reset();
+
   var el = {
     stage: $("#simStageLabel"), steps: $$("#simSteps i"), clock: $("#simClock"),
     review: $("#panelReview"), output: $("#panelOutput"), ready: $("#panelReady"),
     impact: $("#rvImpact"), count: $("#rvCount"), status: $("#rvStatus"),
     trim: $("#trim"), sel: $("#trimSel"), play: $("#trimPlay"), imp: $("#trimImpact"),
     hs: $("#hStart"), he: $("#hEnd"), rs: $("#rvStart"), rd: $("#rvDur"), re: $("#rvEnd"),
-    chips: $("#rvChips"), cont: $("#bContinue"), desc: $("#outDesc"), prog: $("#progress"),
+    home: $("#panelHome"), title: $("#simTitle"), playback: $("#simPlayback"), cont: $("#bContinue"), desc: $("#outDesc"), prog: $("#progress"),
     fin: $("#bFinalize"), ring: $("#readyRing"), rt: $("#readyTitle"), rsub: $("#readySub"),
     files: $("#readyFiles"), save: $("#bSave"), toast: $("#toast"),
     undo: $("#bUndo"), download: $("#simDownload")
@@ -337,13 +414,7 @@
   function cancelReviewTimers() {
     clearTimeout(decisionTimer);
     decisionTimer = null;
-    clearTimeout(el.hs._k);
-    clearTimeout(el.he._k);
-    if (dragging) {
-      clearTimeout(edgeTimer);
-      dragging = null;
-      el.hs.classList.remove("drag"); el.he.classList.remove("drag");
-    }
+    cancelDrag();
   }
   function cancelGeneration() {
     clearTimeout(generationTimer);
@@ -382,23 +453,54 @@
   function kept() { return S.c.filter(function (c) { return c.s === "kept"; }); }
   function pendingCount() { return S.c.filter(function (c) { return c.s === "pending"; }).length; }
 
+  function renderPlayback() {
+    var playing = !video.paused;
+    var action = S.phase === "review" ? "play" : S.phase === "output" ? "preview" : "playResult";
+    $("#rvPlaying").hidden = !playing;
+    el.status.hidden = playing;
+    el.playback.disabled = generationTimer !== null;
+    el.playback.hidden = S.home || !!mediaStatus || (S.phase !== "review" && !kept().length);
+    el.playback.setAttribute("aria-label", t(playing ? "pause" : action));
+    el.playback.classList.toggle("playing", playing);
+  }
   function render() {
-    var c = S.c[S.cur];
+    var c = S.c[S.cur], k = kept(), pending = pendingCount();
+    var phase = S.home ? "home" : S.phase;
     var stepOn = S.phase === "review" ? 1 : S.phase === "output" ? 2 : 3;
     el.steps.forEach(function (s, i) { s.classList.toggle("on", i < stepOn); });
-    el.stage.textContent = t("stage" + stepOn);
-    $("#guideDefault").textContent = t("guide")[S.saved ? "saved" : S.phase];
-    el.review.hidden = S.phase !== "review";
-    el.output.hidden = S.phase !== "output";
-    el.ready.hidden = S.phase !== "ready";
-    el.download.hidden = S.phase !== "ready" || !S.saved;
-    el.undo.disabled = S.phase !== "review" || !S.history.length;
+    el.stage.textContent = S.home ? t("home") : t("stage" + stepOn);
+    el.title.textContent = t("titles")[phase];
+    $("#guideDefault").textContent = S.home ? t("resume") :
+      phase === "output" && !k.length ? t("hNone") : t("guide")[S.saved ? "saved" : S.phase];
+    el.home.hidden = !S.home;
+    $("#simHome").disabled = S.home;
+    $("#homeHint").hidden = !S.saved || S.home;
+    $("#simScreen").classList.toggle("at-home", S.home);
+    $("#simHeading").hidden = S.home;
+    $("#homeDuration").hidden = !S.home;
+    el.clock.hidden = S.home;
+    $("#bSettings").hidden = S.home || phase === "ready";
+    $("#bSettings").disabled = generationTimer !== null;
+    if (settings.open) selectPreset(preset);
+    el.review.hidden = phase !== "review";
+    el.count.hidden = el.review.hidden;
+    el.output.hidden = phase !== "output";
+    el.ready.hidden = phase !== "ready";
+    el.download.hidden = phase !== "ready" || !S.saved;
+    el.undo.disabled = el.review.hidden || !S.history.length;
+    renderMediaNotice();
 
-    if (S.phase === "review") {
+    if (S.home) {
+      $("#homeSummary").textContent = S.phase === "ready" ? t(S.saved ? "savedTitle" : "ready") : t("summary")(k.length, pending);
+      $("#bNewSample").textContent = t(S.confirmNew ? "confirmNew" : "newSample");
+    } else if (phase === "review") {
       $("#bPrev").disabled = S.cur === 0;
       $("#bNext").disabled = S.cur === S.c.length - 1;
       $("#bPrev").setAttribute("aria-label", t("prev"));
       $("#bNext").setAttribute("aria-label", t("next"));
+      $("#bKeep").setAttribute("aria-pressed", String(c.s === "kept"));
+      $("#bDiscard").setAttribute("aria-pressed", String(c.s === "discarded"));
+      $("#bImpact").setAttribute("aria-label", t("impact") + " " + fmt(c.t));
       el.hs.setAttribute("aria-label", t("start"));
       el.he.setAttribute("aria-label", t("end"));
       el.impact.textContent = fmt(c.t);
@@ -406,51 +508,79 @@
       el.status.setAttribute("data-s", c.s);
       el.status.textContent = t(c.s);
       layoutTrim();
-      el.chips.innerHTML = S.c.map(function (x, i) {
-        var label = fmt(x.t).slice(1);
-        return '<button type="button" class="chip' + (i === S.cur ? " cur" : "") + '" data-i="' + i + '" data-s="' + x.s +
-          '" aria-current="' + (i === S.cur) + '" aria-label="' + label + ' · ' + t(x.s) + '">' + label + "</button>";
-      }).join("");
-      var n = kept().length;
-      el.cont.textContent = t("cont")(n);
-      el.cont.classList.toggle("ok", n > 0);
-      el.cont.disabled = n === 0;
-      el.cont.setAttribute("aria-disabled", n > 0 ? "false" : "true");
-    }
-    if (S.phase === "output") {
-      var k = kept();
+      el.cont.textContent = t("cont")(k.length);
+      el.cont.disabled = !k.length;
+    } else if (phase === "output") {
       var total = k.reduce(function (a, x) { return a + (x.end - x.start); }, 0);
-      $$(".seg-b").forEach(function (b) { b.setAttribute("aria-checked", b.getAttribute("data-mode") === S.mode ? "true" : "false"); });
-      el.desc.textContent = generationTimer !== null ? t("working") : (S.mode === "merge" ? t("descMerge")(k.length, round1(total).toFixed(1)) : t("descSep")(k.length));
-    }
-    if (S.phase === "ready") {
-      var kk = kept();
+      var busy = generationTimer !== null;
+      $("#outTitle").textContent = t(pending ? "partial" : "complete");
+      $("#bEdit").textContent = t(pending ? "continueReview" : "edit");
+      $("#outEmpty").hidden = !!k.length;
+      $("#outEmpty").textContent = t("hNone");
+      $("#outPending").hidden = !pending;
+      $("#outPending").textContent = pending ? t("excluded")(pending) : "";
+      $("#outMore").hidden = !k.length;
+      $("#outMore").disabled = busy;
+      $("#outMore").setAttribute("aria-expanded", String(S.menu));
+      $("#outMenu").hidden = !S.menu && !!k.length;
+      $("#bPreview").hidden = !k.length;
+      $("#bUndoOutput").disabled = !S.history.length;
+      $("#outOptions").hidden = !k.length;
+      el.fin.disabled = !k.length || busy;
+      $$(".seg-b").forEach(function (b) {
+        var selected = b.getAttribute("data-mode") === S.mode;
+        b.setAttribute("aria-checked", String(selected));
+        b.tabIndex = selected ? 0 : -1;
+      });
+      el.desc.textContent = busy ? t("working") : (S.mode === "merge" ? t("descMerge")(k.length, round1(total).toFixed(1)) : t("descSep")(k.length));
+    } else if (phase === "ready") {
       el.rt.textContent = t(S.saved ? "savedTitle" : "ready");
-      el.rsub.textContent = S.saved ? t("savedSub") : (S.mode === "merge" ? t("readySubM") : t("readySubS"))(kk.length);
+      el.rsub.textContent = S.saved ? t("savedSub") : (S.mode === "merge" ? t("readySubM") : t("readySubS"))(k.length);
       el.ring.classList.toggle("full", S.saved);
       el.save.textContent = S.saved ? t("saved") : t("save");
       el.save.disabled = S.saved;
       if (S.mode === "merge") {
-        var tt = kk.reduce(function (a, x) { return a + (x.end - x.start); }, 0);
+        var tt = k.reduce(function (a, x) { return a + (x.end - x.start); }, 0);
         el.files.innerHTML = "<span>CutCut-merged.mp4 · " + round1(tt).toFixed(1) + "s</span>";
       } else {
-        el.files.innerHTML = kk.map(function (x, i) { return "<span>Clip-0" + (i + 1) + ".mp4 · " + round1(x.end - x.start).toFixed(1) + "s</span>"; }).join("");
+        el.files.innerHTML = k.map(function (x, i) { return "<span>Clip-0" + (i + 1) + ".mp4 · " + round1(x.end - x.start).toFixed(1) + "s</span>"; }).join("");
       }
     }
   }
 
-  function pct(c, x) { return ((x - c.w0) / (c.w1 - c.w0)) * 100; }
+  function pct(c, x) { return clamp((x - c.w0) / (c.w1 - c.w0), 0, 1) * 100; }
+
+  // Reframe after a trim. The selection usually fills 3/4 of the track.
+  function fitTrim(c) {
+    var span = clamp(round1((c.end - c.start) / 0.75), 2, DUR);
+    c.w0 = clamp((c.start + c.end - span) / 2, 0, DUR - span);
+    c.w1 = c.w0 + span;
+  }
+  function trimOffset(seconds) {
+    return (seconds >= 0 ? "+" : "") + seconds.toFixed(1) + "s";
+  }
   function layoutTrim() {
-    var c = S.c[S.cur];
-    el.sel.style.left = pct(c, c.start) + "%";
-    el.sel.style.width = pct(c, c.end) - pct(c, c.start) + "%";
-    el.hs.style.left = pct(c, c.start) + "%";
-    el.he.style.left = pct(c, c.end) + "%";
+    var c = S.c[S.cur], left = pct(c, c.start), right = pct(c, c.end);
+    var width = Math.max(1, el.trim.getBoundingClientRect().width);
+    el.sel.style.left = left + "%";
+    el.sel.style.width = (right - left) + "%";
+    // Separate the grips of very short selections without changing the times.
+    var gap = Math.min(16, width);
+    var separation = Math.max(right - left, gap / width * 100);
+    var startGrip = clamp((left + right - separation) / 2, 0, 100 - separation);
+    el.hs.style.left = startGrip + "%";
+    el.he.style.left = (startGrip + separation) + "%";
+    var gripDistance = separation / 100 * width;
+    el.trim.style.setProperty("--trim-inner", Math.max(-16, 6 - gripDistance / 2) + "px");
+    el.imp.hidden = c.t < c.w0 || c.t > c.w1;
     el.imp.style.left = pct(c, c.t) + "%";
     el.rs.textContent = fmt(c.start);
     el.re.textContent = fmt(c.end);
     el.rd.textContent = (c.end - c.start).toFixed(1) + " " + t("sec");
-    [[el.hs, c.start, c.w0, c.end - MIN_LEN], [el.he, c.end, c.start + MIN_LEN, c.w1]].forEach(function (a) {
+    $("#rvTrimTip").textContent = dragging
+      ? trimOffset(c.start - c.t) + " / " + trimOffset(c.end - c.t)
+      : lang() === "zh" ? "拖到边缘并停留，可继续延长" : "Hold at an edge to extend";
+    [[el.hs, c.start, 0, c.end - MIN_LEN], [el.he, c.end, c.start + MIN_LEN, DUR]].forEach(function (a) {
       a[0].setAttribute("aria-valuenow", a[1].toFixed(1));
       a[0].setAttribute("aria-valuemin", a[2].toFixed(1));
       a[0].setAttribute("aria-valuemax", a[3].toFixed(1));
@@ -466,7 +596,8 @@
   var mediaIntent = null, mediaEpoch = 0, playAttempt = 0, mediaController = null;
   var mediaDisposed = false, simVisible = !("IntersectionObserver" in window);
   function renderMediaNotice() {
-    $("#simMediaNotice").hidden = !mediaStatus;
+    renderPlayback();
+    $("#simMediaNotice").hidden = S.home || !mediaStatus || (S.phase === "output" && !kept().length);
     $("#simMediaMessage").textContent = mediaStatus ? t(mediaStatus) : "";
     var retry = $("#simMediaRetry");
     retry.hidden = !mediaStatus || mediaStatus === "mediaLoading";
@@ -482,7 +613,7 @@
     if (mediaURL) { URL.revokeObjectURL(mediaURL); mediaURL = null; }
   }
   function requestMediaPlay() {
-    if (!mediaReady || !mediaIntent || !mediaIntent.play || !simVisible || dragging) return;
+    if (!mediaReady || !mediaIntent || !mediaIntent.play || !simVisible || dragging || S.home || guide.open || settings.open) return;
     var intent = mediaIntent, attempt = ++playAttempt;
     function failed(error) {
       if (attempt !== playAttempt || intent !== mediaIntent || !simVisible || mediaDisposed) return;
@@ -548,7 +679,7 @@
     });
   }
   function seekMedia(time, play) {
-    if (mediaStatus === "mediaManual") mediaNotice("");
+    if (mediaStatus === "mediaManual" || mediaStatus === "mediaBlocked") mediaNotice("");
     mediaIntent = { time: time, play: play };
     playAttempt++;
     video.pause();
@@ -561,7 +692,7 @@
   }
   $("#simMediaRetry").addEventListener("click", function () {
     if (!mediaIntent) { playCurrent(); return; }
-    mediaIntent.play = true;
+    if (mediaStatus === "mediaBlocked") mediaIntent.play = true;
     // Run play synchronously here to preserve Safari's user activation.
     if (mediaReady) requestMediaPlay();
     else ensureMedia(true);
@@ -575,7 +706,6 @@
     if (mediaController) mediaController.abort();
     releaseMedia();
   });
-  langListeners.push(renderMediaNotice);
   function playRange(a, b) {
     playEnd = b;
     seekMedia(a, true);
@@ -621,82 +751,143 @@
     if (S.phase === "review" && S.c[S.cur].s === "pending" && !currentHint) hint("hReviewEnd");
   }
   video.addEventListener("playing", queueTick);
+  video.addEventListener("playing", renderPlayback);
+  video.addEventListener("pause", renderPlayback);
   video.addEventListener("seeked", updateClock);
   // Browser painting may be throttled and the source may end before another frame.
   video.addEventListener("timeupdate", checkBoundary);
   video.addEventListener("ended", checkBoundary);
 
-  /* trim dragging, incl. "hold at an edge to keep extending" */
-  var dragging = null, edgeTimer = null, lastX = 0;
-  function valueAt(c, clientX) {
-    var r = el.trim.getBoundingClientRect();
-    return c.w0 + ((clientX - r.left) / r.width) * (c.w1 - c.w0);
+  /* trim dragging: the handle and visible time range move independently */
+  var dragging = false, trimGrab = null;
+  function setTrimEdge(c, side, time) {
+    c[side] = side === "start" ? clamp(round1(time), 0, round1(c.end - MIN_LEN))
+      : clamp(round1(time), round1(c.start + MIN_LEN), DUR);
   }
-  function applyDrag(clientX) {
-    var c = S.c[S.cur];
-    var v = round1(valueAt(c, clientX));
-    if (dragging === "start") c.start = clamp(v, c.w0, round1(c.end - MIN_LEN));
-    else c.end = clamp(v, round1(c.start + MIN_LEN), c.w1);
-    layoutTrim();
-    seekMedia(dragging === "start" ? c.start : Math.max(c.start, c.end - 0.05), false);
+  function previewEdge(c, side) {
+    playEnd = null;
+    // The end is exclusive. Show the last frame inside the selection, even at EOF.
+    seekMedia(side === "start" ? c.start : Math.max(c.start, c.end - 1 / 30), false);
   }
-  function edgeExtend() {
-    if (!dragging) return;
-    var c = S.c[S.cur], r = el.trim.getBoundingClientRect();
-    var grew = false;
-    if (dragging === "start" && lastX < r.left + 4 && c.w0 > 0) { c.w0 = round1(Math.max(0, c.w0 - 0.2)); grew = true; }
-    if (dragging === "end" && lastX > r.right - 4 && c.w1 < DUR) { c.w1 = round1(Math.min(DUR, c.w1 + 0.2)); grew = true; }
-    if (grew) applyDrag(lastX);
-    edgeTimer = setTimeout(edgeExtend, 40);
-  }
-  function startDrag(which, e) {
-    if (S.phase !== "review") return;
-    e.preventDefault();
-    cancelReviewTimers();
-    clearHint();
-    dragging = which;
-    lastX = e.clientX;
-    pauseMedia();
-    (which === "start" ? el.hs : el.he).classList.add("drag");
-    try { e.target.setPointerCapture(e.pointerId); } catch (er) {}
-    clearTimeout(edgeTimer);
-    edgeTimer = setTimeout(edgeExtend, 380);
-  }
-  function moveDrag(e) { if (!dragging) return; lastX = e.clientX; applyDrag(e.clientX); }
-  function endDrag() {
-    if (!dragging) return;
-    el.hs.classList.remove("drag"); el.he.classList.remove("drag");
-    dragging = null;
-    clearTimeout(edgeTimer);
-    afterTrim();
-  }
-  function afterTrim() {
-    if (S.phase !== "review") return;
-    var c = S.c[S.cur];
+  function showTrimChange(c) {
     hint("hTrim", c.s); rule("trim"); bumpStatus();
-    playCurrent();
   }
   function bumpStatus() { el.status.classList.remove("bump"); void el.status.offsetWidth; el.status.classList.add("bump"); }
+
+  function updateDrag(g) {
+    var c = g.clip, now = performance.now();
+    setTrimEdge(c, g.side, c.w0 + g.span * clamp(g.x / g.width, 0, 1));
+    layoutTrim();
+    if (now - g.lastPreview >= 100) {
+      previewEdge(c, g.side);
+      g.lastPreview = now;
+    }
+    var edge = Math.min(32, g.width / 4);
+    var depth = clamp((g.x - clamp(g.x, edge, g.width - edge)) / edge, -1, 1);
+    var speed = depth * Math.abs(depth) * clamp(g.span * 0.4, 1.5, 4);
+    var inward = (speed > 0) === (g.side === "start");
+    g.speed = speed;
+    if (!speed || (speed < 0 ? c.w0 <= 0 : c.w1 >= DUR) ||
+        (inward && round1(c.end - c.start) <= MIN_LEN)) {
+      clearTimeout(g.timer);
+      g.timer = null;
+      return;
+    }
+    if (g.timer != null) return;
+    g.timer = setTimeout(function pan() {
+      g.timer = null;
+      if (trimGrab !== g) return;
+      // Keep fractional motion between ticks. Only the selected times snap to tenths.
+      var shift = g.speed * Math.min(0.08, (performance.now() - now) / 1000);
+      c.w0 = clamp(c.w0 + shift, 0, DUR - g.span);
+      c.w1 = c.w0 + g.span;
+      updateDrag(g);
+    }, 40);
+  }
+  function startDrag(side, e) {
+    if (S.phase !== "review" || S.home || trimGrab || e.button > 0 || e.isPrimary === false) return;
+    var rect = el.trim.getBoundingClientRect();
+    if (!rect.width) return;
+    e.preventDefault();
+    cancelReviewTimers();
+    var c = S.c[S.cur];
+    // Overlapping touch targets should still let either grip be selected.
+    var first = parseFloat(el.hs.style.left) / 100 * rect.width;
+    var last = parseFloat(el.he.style.left) / 100 * rect.width;
+    if (last - first < 44) {
+      side = e.clientX - rect.left < (first + last) / 2 ? "start" : "end";
+    }
+    trimGrab = {
+      clip: c, side: side, pointer: e.pointerId, target: e.target, width: rect.width,
+      origin: e.clientX, initialX: pct(c, c[side]) * rect.width / 100,
+      span: c.w1 - c.w0, initialTime: c[side], lastPreview: -Infinity
+    };
+    try { e.target.setPointerCapture(e.pointerId); }
+    catch (error) { trimGrab = null; } // The pointer may have already been released.
+  }
+  function moveDrag(e) {
+    var g = trimGrab;
+    if (!g || g.pointer !== e.pointerId) return;
+    var dx = e.clientX - g.origin;
+    if (!dragging) {
+      if (Math.abs(dx) < 6) return;
+      dragging = true;
+      el.play.style.opacity = 0;
+      clearHint();
+      (g.side === "start" ? el.hs : el.he).classList.add("drag");
+    }
+    g.x = g.initialX + dx;
+    updateDrag(g);
+  }
+  function stopDrag(announce) {
+    var g = trimGrab;
+    if (!g) return;
+    trimGrab = null;
+    clearTimeout(g.timer);
+    if (g.target.hasPointerCapture && g.target.hasPointerCapture(g.pointer)) g.target.releasePointerCapture(g.pointer);
+    if (!dragging) return;
+    dragging = false;
+    el.hs.classList.remove("drag"); el.he.classList.remove("drag");
+    fitTrim(g.clip);
+    if (S.phase !== "review" || S.home || S.c[S.cur] !== g.clip) return;
+    layoutTrim();
+    previewEdge(g.clip, g.side);
+    if (announce && g.initialTime !== g.clip[g.side]) showTrimChange(g.clip);
+  }
+  function endDrag(e) {
+    if (!trimGrab || trimGrab.pointer !== e.pointerId) return;
+    if (e.type === "pointerup" && Number.isFinite(e.clientX) &&
+        trimGrab.x !== trimGrab.initialX + (e.clientX - trimGrab.origin)) moveDrag(e);
+    stopDrag(e.type === "pointerup");
+  }
+  function cancelDrag() { stopDrag(false); }
+  window.addEventListener("blur", cancelDrag);
+  window.addEventListener("pagehide", cancelDrag);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) cancelDrag(); });
+  window.addEventListener("resize", function () {
+    if (S.phase === "review" && !S.home && !trimGrab) layoutTrim();
+  });
   [["start", el.hs], ["end", el.he]].forEach(function (p) {
-    p[1].addEventListener("pointerdown", function (e) { startDrag(p[0], e); });
-    p[1].addEventListener("pointermove", moveDrag);
-    p[1].addEventListener("pointerup", endDrag);
-    p[1].addEventListener("pointercancel", endDrag);
-    p[1].addEventListener("keydown", function (e) {
-      if (S.phase !== "review") return;
-      var c = S.c[S.cur], step = e.shiftKey ? 1 : 0.1, d = 0;
-      if (e.key === "ArrowLeft" || e.key === "ArrowDown") d = -step;
-      else if (e.key === "ArrowRight" || e.key === "ArrowUp") d = step;
-      else return;
+    var side = p[0], handle = p[1];
+    handle.addEventListener("pointerdown", function (e) { startDrag(side, e); });
+    handle.addEventListener("pointermove", moveDrag);
+    handle.addEventListener("pointerup", endDrag);
+    handle.addEventListener("pointercancel", endDrag);
+    handle.addEventListener("lostpointercapture", endDrag);
+    handle.addEventListener("keydown", function (e) {
+      if (S.phase !== "review" || S.home || trimGrab) return;
+      var c = S.c[S.cur], before = c[side], step = e.shiftKey ? 1 : 0.1;
+      var keys = { ArrowLeft: -step, ArrowDown: -step, ArrowRight: step, ArrowUp: step,
+        PageUp: 1, PageDown: -1, Home: -DUR, End: DUR };
+      if (typeof keys[e.key] !== "number") return;
       e.preventDefault();
       cancelReviewTimers();
-      clearHint();
-      if (p[0] === "start") { c.w0 = Math.min(c.w0, Math.max(0, c.start + d)); c.start = clamp(round1(c.start + d), Math.max(0, c.w0), round1(c.end - MIN_LEN)); }
-      else { c.w1 = Math.max(c.w1, Math.min(DUR, c.end + d)); c.end = clamp(round1(c.end + d), round1(c.start + MIN_LEN), Math.min(DUR, c.w1)); }
+      setTrimEdge(c, side, before + keys[e.key]);
+      if (before === c[side]) return;
+      fitTrim(c);
       layoutTrim();
-      seekMedia(p[0] === "start" ? c.start : Math.max(c.start, c.end - 0.05), false);
-      clearTimeout(p[1]._k);
-      p[1]._k = setTimeout(afterTrim, 450);
+      previewEdge(c, side);
+      showTrimChange(c);
     });
   });
 
@@ -713,78 +904,120 @@
     return -1;
   }
   function decide(s) {
-    if (S.phase !== "review") return;
+    if (S.home || S.phase !== "review") return;
     cancelReviewTimers();
-    var state = S, from = S.cur;
-    var c = S.c[S.cur];
+    var state = S, from = S.cur, c = S.c[from];
     if (c.s !== s) S.history.push({ index: from, previous: c.s });
     c.s = s;
-    var nxt = nextPending(S.cur);
-    if (nxt < 0) hint(kept().length ? "hDone" : "hNone");
-    else hint(s === "kept" ? "hKeep" : "hDiscard", from + 1);
+    rule("next");
+    var nxt = nextPending(from);
+    if (nxt < 0) { showOutput(); return; }
+    hint(s === "kept" ? "hKeep" : "hDiscard", from + 1);
     render(); bumpStatus();
-    if (nxt >= 0) {
-      decisionTimer = setTimeout(function () {
-        decisionTimer = null;
-        if (S === state && S.phase === "review" && S.cur === from && S.c[nxt].s === "pending") goto(nxt);
-      }, 450);
-    }
+    decisionTimer = setTimeout(function () {
+      decisionTimer = null;
+      if (S === state && !S.home && S.phase === "review" && S.cur === from && S.c[nxt].s === "pending") goto(nxt);
+    }, 450);
   }
 
-  $("#bKeep").addEventListener("click", function () { decide("kept"); });
-  $("#bDiscard").addEventListener("click", function () { decide("discarded"); });
-  el.undo.addEventListener("click", function () {
-    if (S.phase !== "review" || !S.history.length) return;
+  function focusTitle() {
+    var target = S.home ? $("#bResume") : el.title;
+    target.focus({ preventScroll: true });
+  }
+  function editFrom(i) {
+    var changingPhase = S.phase !== "review";
+    cancelGeneration(); clearHint();
+    S.menu = false; S.saved = false; S.phase = "review";
+    goto(i);
+    if (changingPhase) focusTitle();
+  }
+  function undo() {
+    if (S.home || S.phase === "ready" || !S.history.length) return;
     var last = S.history.pop();
     S.c[last.index].s = last.previous;
-    goto(last.index);
+    editFrom(last.index);
     hint("hUndo", last.index + 1);
-  });
+  }
+  $("#bKeep").addEventListener("click", function () { decide("kept"); });
+  $("#bDiscard").addEventListener("click", function () { decide("discarded"); });
+  el.undo.addEventListener("click", undo);
+  $("#bUndoOutput").addEventListener("click", undo);
   $("#bReplay").addEventListener("click", function () {
-    if (S.phase !== "review") return;
+    if (S.home || S.phase !== "review") return;
     cancelReviewTimers(); hint("hReplay"); playCurrent();
   });
+  $("#bImpact").addEventListener("click", function () {
+    if (S.home || S.phase !== "review") return;
+    cancelReviewTimers();
+    playEnd = null;
+    seekMedia(S.c[S.cur].t, false);
+    hint("hImpact"); rule("trim");
+  });
   function navigateReview(target) {
-    if (S.phase !== "review" || target < 0 || target >= S.c.length) return;
+    if (S.home || S.phase !== "review" || target < 0 || target >= S.c.length) return;
     clearHint();
     if (target !== S.cur && S.c[S.cur].s === "pending") { hint("hNext"); rule("next"); }
     goto(target);
   }
   $("#bNext").addEventListener("click", function () { navigateReview(S.cur + 1); });
   $("#bPrev").addEventListener("click", function () { navigateReview(S.cur - 1); });
-  el.chips.addEventListener("click", function (e) {
-    if (S.phase !== "review") return;
-    var b = e.target.closest(".chip");
-    if (!b) return;
-    navigateReview(+b.getAttribute("data-i"));
-  });
+
+  // Finalizing and previewing are independent. Never autoplay a discarded clip.
+  function showOutput() {
+    cancelReviewTimers(); pauseMedia();
+    playEnd = null; S.playlist = null;
+    S.menu = false; S.phase = "output"; S.saved = false;
+    var k = kept(), pending = pendingCount();
+    if (k.length) {
+      rule("kept");
+      seekMedia(k[0].start, false);
+      hint(pending ? "hCont" : "hDone", k.length, pending);
+    } else hint("hNone");
+    render(); focusTitle();
+  }
   el.cont.addEventListener("click", function () {
-    if (S.phase !== "review") return;
-    cancelReviewTimers();
-    var k = kept().length;
-    if (!k) { hint("hNone"); return; }
-    hint("hCont", k, pendingCount());
-    rule("kept");
-    S.phase = "output";
-    render();
-    playResult();
+    if (!S.home && S.phase === "review" && kept().length) showOutput();
   });
-  $$(".seg-b").forEach(function (b) {
-    b.addEventListener("click", function () {
-      if (S.phase !== "output" || generationTimer !== null) return;
-      S.mode = b.getAttribute("data-mode"); render();
-    });
+  $("#outMore").addEventListener("click", function () {
+    S.menu = !S.menu;
+    render();
+  });
+  el.output.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && S.menu) {
+      S.menu = false; render(); $("#outMore").focus();
+    }
+  });
+  $("#bPreview").addEventListener("click", function () {
+    S.menu = false; render(); $("#outMore").focus({ preventScroll: true });
+    playResult(); hint("hPreview");
   });
   $("#bEdit").addEventListener("click", function () {
-    if (S.phase !== "output") return;
-    cancelGeneration(); cancelReviewTimers(); clearHint();
-    S.phase = "review"; render(); playCurrent();
+    if (S.home || S.phase !== "output") return;
+    editFrom(Math.max(0, nextPending(-1)));
+  });
+  $("#bReviewAgain").addEventListener("click", function () {
+    if (S.home || S.phase !== "output") return;
+    S.c.forEach(function (c) { c.s = "pending"; });
+    S.history = []; clearTips();
+    editFrom(0);
+  });
+  $$(".seg-b").forEach(function (b, index, modes) {
+    b.addEventListener("click", function () {
+      if (S.home || S.phase !== "output" || generationTimer !== null) return;
+      S.mode = b.getAttribute("data-mode"); S.menu = false; render();
+    });
+    b.addEventListener("keydown", function (e) {
+      if (!/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return;
+      e.preventDefault();
+      var other = modes[1 - index];
+      other.click(); other.focus();
+    });
   });
   el.fin.addEventListener("click", function () {
-    if (S.phase !== "output" || generationTimer !== null) return;
+    if (S.home || S.phase !== "output" || generationTimer !== null) return;
     if (!kept().length) { S.phase = "review"; render(); hint("hNone"); return; }
-    cancelReviewTimers();
-    clearHint();
+    cancelReviewTimers(); pauseMedia();
+    clearHint(); S.menu = false;
     var state = S, token = ++generationToken;
     el.fin.disabled = true;
     $$(".seg-b").forEach(function (b) { b.disabled = true; });
@@ -797,30 +1030,133 @@
       if (token !== generationToken || S !== state || S.phase !== "output") return;
       cancelGeneration();
       if (!kept().length) { S.phase = "review"; render(); hint("hNone"); return; }
+      playEnd = null; S.playlist = null;
       S.phase = "ready"; S.saved = false;
-      render();
+      render(); focusTitle();
       hint("hFinal");
     }, reduceMotion ? 200 : 1500);
+    render();
   });
   el.save.addEventListener("click", function () {
-    if (S.phase !== "ready" || S.saved || !kept().length) return;
+    if (S.home || S.phase !== "ready" || S.saved || !kept().length) return;
     S.saved = true;
     rule("save");
-    render();
+    render(); focusTitle();
     hint("hSave");
   });
   function playResult() {
     var k = kept();
-    if (!k.length) return;
+    if (S.home || generationTimer !== null || !k.length) return;
+    if (S.menu) { S.menu = false; render(); }
     S.playlist = k.map(function (x) { return { start: x.start, end: x.end }; });
     S.pi = 0;
     playRange(S.playlist[0].start, S.playlist[0].end);
   }
   $("#bPlayResult").addEventListener("click", playResult);
-  $("#bRestart").addEventListener("click", function () {
-    cancelGeneration(); cancelReviewTimers(); clearHint();
-    reset(); render(); playCurrent();
+  $("#bAgain").addEventListener("click", function () {
+    if (S.phase === "ready" && !S.home) showOutput();
+  });
+  $("#bShare").addEventListener("click", function () {
+    if (S.phase === "ready" && !S.home) {
+      rule("save"); hint("hShare");
+    }
+  });
+  function clearTips() {
     $$("#rules li").forEach(function (li) { li.classList.remove("done"); });
+  }
+  function startOver() {
+    cancelGeneration(); cancelReviewTimers(); clearHint();
+    reset(); render(); playCurrent(); focusTitle();
+    clearTips();
+  }
+  $("#bRestart").addEventListener("click", startOver);
+  $("#simHome").addEventListener("click", function () {
+    cancelGeneration(); cancelReviewTimers(); clearHint(); pauseMedia();
+    S.home = true; S.menu = false; S.confirmNew = false;
+    render(); focusTitle();
+  });
+  $("#bNewSample").addEventListener("click", function () {
+    if (S.confirmNew) startOver();
+    else { S.confirmNew = true; render(); }
+  });
+  $("#bResume").addEventListener("click", function () {
+    S.home = false; S.confirmNew = false;
+    render(); focusTitle();
+    if (S.phase === "review" && !reduceMotion) playCurrent();
+  });
+  // Both dialogs pause the sample. Dismissing a dialog must not restart a
+  // frozen impact frame or a video which finished before the dialog opened.
+  var guide = $("#simGuide"), settings = $("#simSettings");
+  function openDialog(dialog) {
+    var intent = mediaIntent, shouldResume = !!(intent && intent.play);
+    pauseMedia();
+    dialog.addEventListener("close", function () {
+      if (shouldResume && intent === mediaIntent && !S.home && !guide.open && !settings.open) {
+        intent.play = true; requestMediaPlay();
+      }
+    }, { once: true });
+    dialog.showModal();
+  }
+  function showGuide() { cancelReviewTimers(); openDialog(guide); }
+  $("#simHelp").addEventListener("click", showGuide);
+  $("#bHomeGuide").addEventListener("click", showGuide);
+  $("#bCloseGuide").addEventListener("click", function () { guide.close(); });
+
+  var before = $("#timeBefore"), after = $("#timeAfter"), preset = 1;
+  var sensitivityButtons = [$("#presetLow"), $("#presetMid"), $("#presetHigh")];
+  function selectPreset(index) {
+    preset = index;
+    sensitivityButtons.forEach(function (button, i) {
+      button.setAttribute("aria-pressed", String(preset === i));
+    });
+    $("#sensitivityTip").textContent = t("sensitivity")[preset];
+  }
+  sensitivityButtons.forEach(function (button, i) {
+    button.addEventListener("click", function () { selectPreset(i); });
+  });
+  function timingValid() {
+    var valid = [before, after].every(function (input) {
+      var n = Number(input.value);
+      return input.value !== "" && n >= 0 && n <= 30 && n === round1(n);
+    }) && Number(before.value) + Number(after.value) >= MIN_LEN;
+    $("#timeError").hidden = valid;
+    $("#bAnalyze").disabled = !valid;
+    return valid;
+  }
+  [[before, "before"], [after, "after"]].forEach(function (pair) {
+    var input = pair[0];
+    input.addEventListener("input", timingValid);
+    ["Less", "More"].forEach(function (action) {
+      $("#" + pair[1] + action).addEventListener("click", function () {
+        var n = Number(input.value) || 0;
+        input.value = clamp(n + (action === "More" ? 0.1 : -0.1), 0, 30).toFixed(1);
+        timingValid();
+      });
+    });
+  });
+  $("#bSettings").addEventListener("click", function () {
+    cancelReviewTimers();
+    before.value = S.before.toFixed(1);
+    after.value = S.after.toFixed(1);
+    selectPreset(S.preset); timingValid(); openDialog(settings);
+  });
+  $("#bCancelSettings").addEventListener("click", function () { settings.close(); });
+  $("#bAnalyze").addEventListener("click", function () {
+    if (!settings.open || !timingValid()) return;
+    // The public guide has fixed markers. No footage is analyzed or uploaded.
+    cancelGeneration(); cancelReviewTimers();
+    reset(Number(before.value), Number(after.value), preset);
+    settings.close();
+    clearTips(); render(); playCurrent(); focusTitle();
+    hint("hAnalyze");
+  });
+  el.playback.addEventListener("click", function () {
+    if (S.home) return;
+    if (!video.paused) { pauseMedia(); return; }
+    if (playEnd !== null && video.currentTime < playEnd - 0.03 && mediaReady) {
+      mediaIntent.play = true; requestMediaPlay();
+    } else if (S.phase === "review") playCurrent();
+    else playResult();
   });
   $("#simSound").addEventListener("click", function () {
     video.muted = !video.muted;
@@ -833,7 +1169,7 @@
     new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         simVisible = e.isIntersecting;
-        if (e.isIntersecting) {
+        if (e.isIntersecting && !S.home && !guide.open && !settings.open) {
           if (!mediaIntent && !reduceMotion) playCurrent();
           else if (mediaIntent && mediaIntent.play) {
             if (mediaReady) requestMediaPlay();

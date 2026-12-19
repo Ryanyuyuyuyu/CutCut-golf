@@ -2,8 +2,8 @@
    the typography, navigation, language switch, disclosure icons and colors. */
 .document {
   --reading-width: 760px;
-  --copy: #c1c7c2;
-  background: radial-gradient(ellipse 670px 490px at 68% -170px, rgb(205 247 109 / 8%), transparent), var(--bg);
+  --copy: #c5cbd3;
+  background: radial-gradient(ellipse 670px 490px at 68% -170px, rgb(157 198 251 / 8%), transparent), var(--bg);
   line-height: 1.68;
   overflow-wrap: anywhere;
 }
@@ -40,13 +40,13 @@ main.reading {
   color: var(--text);
   text-wrap: balance;
 }
-.reading a { color: var(--lime); text-underline-offset: .2em; }
+.reading a { color: var(--accent); text-underline-offset: .2em; }
 .reading a:hover { color: var(--text); }
 .reading section { scroll-margin-top: calc(12px + env(safe-area-inset-top)); }
 .policy h2::before, .document .faq h2::before {
   counter-increment: section;
   content: counter(section, decimal-leading-zero);
-  color: var(--lime);
+  color: var(--accent);
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   letter-spacing: .04em;
@@ -57,7 +57,7 @@ main.reading {
 .policy p, .policy ul { margin: 16px 0 0; color: var(--copy); }
 .policy ul { padding-inline-start: 1.2em; }
 .policy li { padding-inline-start: 5px; }
-.policy li::marker { color: var(--lime); }
+.policy li::marker { color: var(--accent); }
 .policy li + li { margin-top: 6px; }
 
 .jump-links, .document-footer .reading {
@@ -74,7 +74,7 @@ main.reading {
 .document .faq h2 { border-bottom: 1px solid var(--line-2); padding-bottom: 20px; }
 .document .faq summary { padding-block: 20px; line-height: 1.45; }
 .document .faq details p { color: var(--copy); }
-.document .faq details[open] summary { color: var(--lime); }
+.document .faq details[open] summary { color: var(--accent); }
 .document .contact {
   margin-top: clamp(44px, 6vw, 64px);
   padding: clamp(22px, 4vw, 36px);
