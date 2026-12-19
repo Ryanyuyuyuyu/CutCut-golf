@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title data-zh="CutCut Golf · 多挥几杆，少剪一点。" data-en="CutCut Golf · Swing more. Edit less.">CutCut Golf · 多挥几杆，少剪一点 | Swing more. Edit less.</title>
   <meta name="description" content="CutCut Golf 帮你在 iPhone 上把长时间的高尔夫练习录像，整理成可回看、保存和分享的挥杆片段。本地处理，无需账号，一次购买永久解锁。">
-  <meta name="theme-color" content="#07090b">
+  <meta name="theme-color" content="#070a0d">
   <meta name="color-scheme" content="dark">
   <meta name="apple-itunes-app" content="app-id=6807457043">
   <meta property="og:type" content="website">
@@ -19,6 +19,7 @@
   <link rel="preload" as="image" href="assets/frames/m/s01.jpg" media="(max-width: 760px)">
   <link rel="preload" as="image" href="assets/frames/s01.jpg" media="(min-width: 761px)">
   <link rel="stylesheet" href="assets/css/site.css">
+  <link rel="stylesheet" href="assets/css/walkthrough.css">
   <script src="assets/js/language.js"></script>
   <script type="application/ld+json">
   {
@@ -53,7 +54,7 @@
         <button class="lang-toggle" type="button" id="langToggle" aria-label="切换语言 / Switch language">
           <span class="lang-opt" data-v="zh">中</span><span class="lang-opt" data-v="en">EN</span>
         </button>
-        <a class="btn btn-lime btn-sm" href="https://apps.apple.com/app/id6807457043" target="_blank" rel="noopener">
+        <a class="btn btn-accent btn-sm" href="https://apps.apple.com/app/id6807457043" target="_blank" rel="noopener">
           <span data-l="zh">下载</span><span data-l="en">Get the app</span>
         </a>
       </div>
@@ -138,40 +139,63 @@
         </header>
 
         <div class="sim-device" id="try">
-          <div class="sim-screen">
+          <div class="sim-screen" id="simScreen">
             <div class="sim-top">
-              <img src="assets/img/icon-256.jpg" alt="" width="28" height="28">
-              <div class="sim-steps" id="simSteps" aria-hidden="true"><i></i><i></i><i></i></div>
-              <button class="sim-sound" id="simSound" type="button" aria-pressed="false">
-                <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                <span data-l="zh">播放声音</span><span data-l="en">Audio</span>
+              <button type="button" id="simHome" aria-label="回到主页" data-aria-zh="回到主页" data-aria-en="Go Home">
+                <img src="assets/img/icon-256.jpg" alt="" width="36" height="36">
+                <span id="homeHint" hidden><span data-l="zh">← 回到主页</span><span data-l="en">← Go Home</span></span>
+              </button>
+              <div class="sim-progress">
+                <span id="simStageLabel" aria-live="polite"></span>
+                <div class="sim-steps" id="simSteps" aria-hidden="true"><i></i><i></i><i></i></div>
+              </div>
+              <button id="bSettings" type="button" aria-haspopup="dialog" data-aria-zh="调整识别设置" data-aria-en="Adjust analysis settings">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h11m4 0h5M2 12h4m4 0h12M2 19h11m4 0h5"/><circle cx="15" cy="5" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="15" cy="19" r="2"/></svg>
+              </button>
+              <button class="sim-sound" id="simSound" type="button" aria-pressed="false" aria-label="播放声音" data-aria-zh="播放声音" data-aria-en="Audio">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="m16 10 5 5m0-5-5 5"/></svg>
               </button>
             </div>
-            <div class="sim-viewer">
-              <div class="sim-video">
-                <video id="simVideo" data-src="assets/video/practice.mp4" poster="assets/img/practice-poster.jpg" muted playsinline preload="none"></video>
-                <div class="sim-clock" id="simClock">00:00.0</div>
-              </div>
-              <div class="sim-guide">
-                <div class="sim-stage-label" id="simStageLabel" aria-live="polite"></div>
-                <div class="sim-hint">
-                  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-                  <div class="guide-default" id="guideDefault"></div>
-                </div>
-                <span class="sim-ai"><span data-l="zh">AI 生成画面</span><span data-l="en">AI-generated</span></span>
-              </div>
+            <div class="sim-title" id="simHeading">
+              <h3 id="simTitle" tabindex="-1"></h3>
+              <span id="rvCount"></span>
+              <button type="button" id="simHelp" aria-label="新手指引" data-aria-zh="新手指引" data-aria-en="Quick Guide">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.4 0 1 1 4.2 1.9Q12 12 12 13m0 3.1v.1"/></svg>
+              </button>
             </div>
-            <div class="fine" id="simMediaNotice" role="status" aria-live="polite" style="margin: 0 2px 12px" hidden>
-              <span id="simMediaMessage"></span>
-              <button class="link-btn" id="simMediaRetry" type="button" hidden></button>
+            <div class="sim-video">
+              <video id="simVideo" data-src="assets/video/practice.mp4" poster="assets/img/practice-poster.jpg" muted playsinline preload="none"></video>
+              <span class="sim-ai"><span data-l="zh">AI 生成画面</span><span data-l="en">AI-generated</span></span>
+              <span id="homeDuration" hidden><span data-l="zh">素材时长 00:24</span><span data-l="en">Source length 00:24</span></span>
+              <span class="sim-clock" id="simClock">00:00.0</span>
+              <button type="button" id="simPlayback">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M9 6v12m6-12v12"/><path class="play" d="m8 5 11 7-11 7Z"/></svg>
+              </button>
+              <div id="simMediaNotice" role="status" aria-live="polite" hidden>
+                <span id="simMediaMessage"></span>
+                <button class="link-btn" id="simMediaRetry" type="button" hidden></button>
+              </div>
             </div>
 
-            <!-- review panel -->
-            <div class="sim-panel" id="panelReview">
+            <div id="panelHome" hidden>
+              <p id="homeSummary"></p>
+              <button class="btn btn-accent btn-block" type="button" id="bResume"><span data-l="zh">继续编辑</span><span data-l="en">Continue Editing</span></button>
+              <button class="btn btn-ghost btn-block" type="button" id="bNewSample"></button>
+              <button class="btn btn-ghost btn-block" type="button" id="bHomeGuide"><span data-l="zh">新手指引</span><span data-l="en">Quick Guide</span></button>
+              <p class="fine"><span data-l="zh">演示进度只在当前页面保留。</span><span data-l="en">Your demo progress lasts until you reload this page.</span></p>
+            </div>
+
+            <div id="panelReview">
               <div class="rv-head">
-                <span class="rv-time"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="currentColor" stroke-width="2"/></svg><b id="rvImpact">00:04.0</b></span>
-                <span class="rv-count" id="rvCount">1 / 3</span>
-                <span class="pill" id="rvStatus" data-s="pending"></span>
+                <button class="rv-time" type="button" id="bImpact">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>
+                  <b id="rvImpact">00:04.0</b>
+                </button>
+                <div class="rv-stack">
+                  <span id="rvPlaying" hidden><span data-l="zh">自动播放中</span><span data-l="en">Auto-playing</span></span>
+                  <span id="rvStatus" data-s="pending"></span>
+                  <div id="rvTrimTip"></div>
+                </div>
               </div>
               <div class="trim" id="trim">
                 <div class="trim-track"></div>
@@ -182,63 +206,119 @@
                 <button class="trim-h trim-h-end" id="hEnd" type="button" role="slider" aria-label="End"></button>
               </div>
               <div class="rv-times"><span id="rvStart">00:01.0</span><span id="rvDur">6.0 sec</span><span id="rvEnd">00:07.0</span></div>
-              <div class="rv-actions">
-                <button class="ib" id="bPrev" type="button" aria-label="Previous">‹</button>
-                <button class="ab ab-discard" id="bDiscard" type="button">✕ <span data-l="zh">不保留</span><span data-l="en">Discard</span></button>
-                <button class="ab" id="bReplay" type="button">↻ <span data-l="zh">重播</span><span data-l="en">Replay</span></button>
-                <button class="ab ab-keep" id="bKeep" type="button">✓ <span data-l="zh">保留</span><span data-l="en">Keep</span></button>
-                <button class="ib" id="bNext" type="button" aria-label="Next">›</button>
-              </div>
               <div class="rv-tools">
-                <div class="rv-chips" id="rvChips"></div>
+                <button id="bContinue" type="button" disabled></button>
                 <button type="button" id="bUndo" disabled>
-                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3 2.5 7.5 7 12M3 7.5h10a4.5 4.5 0 0 1 0 9H9"/></svg>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5-6 6 6 6M4 11h10a6 6 0 0 1 0 12h-3" transform="translate(0 -2)"/></svg>
                   <span data-l="zh">撤回</span><span data-l="en">Undo</span>
                 </button>
               </div>
-              <button class="continue" id="bContinue" type="button"></button>
-            </div>
-
-            <!-- output panel -->
-            <div class="sim-panel" id="panelOutput" hidden>
-              <div class="out-head"><span class="ok">✓ <span data-l="zh">准备生成</span><span data-l="en">Ready to finalize</span></span><button class="link-btn" id="bEdit" type="button"><span data-l="zh">修改片段</span><span data-l="en">Edit Clips</span></button></div>
-              <div class="seg" role="radiogroup" aria-label="Output" data-aria-zh="生成方式" data-aria-en="Output">
-                <button type="button" role="radio" aria-checked="true" data-mode="merge" class="seg-b"><span data-l="zh">合并成一条</span><span data-l="en">Merge Clips</span></button>
-                <button type="button" role="radio" aria-checked="false" data-mode="separate" class="seg-b"><span data-l="zh">每段单独生成</span><span data-l="en">Separate Clips</span></button>
+              <div class="rv-actions">
+                <button id="bPrev" type="button" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+                <button id="bDiscard" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg><span data-l="zh">不保留</span><span data-l="en">Discard</span></button>
+                <button id="bReplay" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5a8 8 0 1 1-7 8M14 2l-3 3 3 3"/></svg><span data-l="zh">重播</span><span data-l="en">Replay</span></button>
+                <button id="bKeep" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 6 6L20 5"/></svg><span data-l="zh">保留</span><span data-l="en">Keep</span></button>
+                <button id="bNext" type="button" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
               </div>
-              <p class="out-desc" id="outDesc"></p>
-              <button class="btn btn-lime btn-block" id="bFinalize" type="button">✦ <span data-l="zh">生成成片</span><span data-l="en">Finalize Clips</span></button>
-              <div class="progress" id="progress" hidden><i></i></div>
             </div>
 
-            <!-- ready panel -->
+            <div class="sim-panel" id="panelOutput" hidden>
+              <div class="out-head">
+                <strong id="outTitle"></strong>
+                <button type="button" id="bEdit"></button>
+                <button type="button" id="outMore" aria-controls="outMenu" aria-expanded="false" aria-label="更多选项" data-aria-zh="更多选项" data-aria-en="More options">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="4"/></svg>
+                </button>
+              </div>
+              <p id="outEmpty" hidden></p>
+              <div id="outMenu" hidden>
+                <button id="bPreview" type="button"><span data-l="zh">成片预览</span><span data-l="en">Preview Edit</span></button>
+                <button id="bUndoOutput" type="button"><span data-l="zh">撤回上一步</span><span data-l="en">Undo Last Decision</span></button>
+                <button id="bReviewAgain" type="button"><span data-l="zh">重新审批</span><span data-l="en">Review Again</span></button>
+              </div>
+              <div id="outOptions">
+                <div class="seg" role="radiogroup" aria-label="Output" data-aria-zh="生成方式" data-aria-en="Output">
+                  <button type="button" role="radio" aria-checked="true" data-mode="merge" class="seg-b"><span data-l="zh">合并成一条</span><span data-l="en">Merge Clips</span></button>
+                  <button type="button" role="radio" aria-checked="false" data-mode="separate" class="seg-b"><span data-l="zh">每段单独生成</span><span data-l="en">Separate Clips</span></button>
+                </div>
+                <p class="out-desc" id="outDesc" aria-live="polite"></p>
+                <p id="outPending" hidden></p>
+                <button class="btn btn-accent btn-block" id="bFinalize" type="button"><span data-l="zh">生成成片</span><span data-l="en">Finalize Clips</span></button>
+                <div class="progress" id="progress" hidden><i></i></div>
+              </div>
+            </div>
+
             <div class="sim-panel" id="panelReady" hidden>
               <div class="ready-head" id="readyHead">
                 <span class="ring" id="readyRing"></span>
                 <div><b id="readyTitle"></b><small id="readySub"></small></div>
               </div>
               <div class="ready-files" id="readyFiles"></div>
-              <button class="btn btn-lime btn-block" id="bSave" type="button"></button>
+              <button class="btn btn-accent btn-block" id="bSave" type="button"></button>
               <div id="simDownload" hidden>
-                <p><span data-l="zh">现在，用你自己的挥杆试试。</span><span data-l="en">Try it with your own swings.</span></p>
-                <a class="btn btn-lime btn-block" href="https://apps.apple.com/app/id6807457043" target="_blank" rel="noopener">
+                <a class="btn btn-accent btn-block" href="https://apps.apple.com/app/id6807457043" target="_blank" rel="noopener">
                   <span data-l="zh">在 App Store 下载</span><span data-l="en">Get it on the App Store</span><span aria-hidden="true">↗</span>
                 </a>
               </div>
               <div class="ready-row">
-                <button class="ab" id="bPlayResult" type="button">▶ <span data-l="zh">播放成片</span><span data-l="en">Play result</span></button>
-                <button class="ab" id="bRestart" type="button">↺ <span data-l="zh">重新开始</span><span data-l="en">Start over</span></button>
+                <button id="bShare" type="button"><span data-l="zh">分享（演示）</span><span data-l="en">Share (demo)</span></button>
+                <button id="bAgain" type="button"><span data-l="zh">重新生成</span><span data-l="en">Finalize Again</span></button>
+                <button id="bPlayResult" type="button"><span data-l="zh">播放成片</span><span data-l="en">Play result</span></button>
+                <button id="bRestart" type="button"><span data-l="zh">重新开始</span><span data-l="en">Start over</span></button>
               </div>
             </div>
+            <dialog id="simSettings" aria-labelledby="settingsTitle">
+              <h3 id="settingsTitle" tabindex="-1" autofocus><span data-l="zh">调整识别设置</span><span data-l="en">Adjust analysis settings</span></h3>
+              <div class="timing">
+                <label for="timeBefore"><span data-l="zh">击球前</span><span data-l="en">Before impact</span></label>
+                <input id="timeBefore" type="number" inputmode="decimal" step="0.1" min="0" max="30" value="3.0" required>
+                <span>s</span>
+                <button type="button" id="beforeLess" data-aria-zh="击球前减少 0.1 秒" data-aria-en="Decrease before impact by 0.1 seconds">−</button>
+                <button type="button" id="beforeMore" data-aria-zh="击球前增加 0.1 秒" data-aria-en="Increase before impact by 0.1 seconds">+</button>
+              </div>
+              <div class="timing">
+                <label for="timeAfter"><span data-l="zh">击球后</span><span data-l="en">After impact</span></label>
+                <input id="timeAfter" type="number" inputmode="decimal" step="0.1" min="0" max="30" value="3.0" required>
+                <span>s</span>
+                <button type="button" id="afterLess" data-aria-zh="击球后减少 0.1 秒" data-aria-en="Decrease after impact by 0.1 seconds">−</button>
+                <button type="button" id="afterMore" data-aria-zh="击球后增加 0.1 秒" data-aria-en="Increase after impact by 0.1 seconds">+</button>
+              </div>
+              <p class="timing-error" id="timeError" role="alert" hidden><span data-l="zh">每侧可设 0–30 秒，最小步长 0.1 秒，两侧不能同时为 0。</span><span data-l="en">Use 0–30 seconds per side in 0.1s steps. At least one side must be above zero.</span></p>
+              <p id="sensitivityLabel"><span data-l="zh">灵敏度</span><span data-l="en">Sensitivity</span></p>
+              <div class="sensitivity" role="group" aria-labelledby="sensitivityLabel">
+                <button type="button" aria-pressed="false" id="presetLow"><span data-l="zh">保守</span><span data-l="en">Conservative</span></button>
+                <button type="button" aria-pressed="true" id="presetMid"><span data-l="zh">标准</span><span data-l="en">Standard</span></button>
+                <button type="button" aria-pressed="false" id="presetHigh"><span data-l="zh">灵敏</span><span data-l="en">Sensitive</span></button>
+              </div>
+              <p id="sensitivityTip" aria-live="polite"></p>
+              <p class="demo-note"><span data-l="zh">网页样片固定为 3 个击球点。重新分析会按新时长重新裁剪，清空本次选择。</span><span data-l="en">This demo uses 3 preset impacts at every sensitivity. Reanalyzing applies your timings and clears your picks.</span></p>
+              <button class="btn btn-accent btn-block" type="button" id="bAnalyze"><span data-l="zh">重新分析</span><span data-l="en">Analyze Again</span></button>
+              <button type="button" id="bCancelSettings"><span data-l="zh">取消</span><span data-l="en">Cancel</span></button>
+            </dialog>
+            <dialog id="simGuide" aria-labelledby="guideTitle">
+              <h3 id="guideTitle" tabindex="-1" autofocus><span data-l="zh">新手指引</span><span data-l="en">Quick Guide</span></h3>
+              <ol>
+                <li><span data-l="zh">点右上角的调节图标，设置击球前后各留几秒。重新分析会重置选择。</span><span data-l="en">Use the sliders at the top right to set how much to keep around impact. Reanalyzing resets your picks.</span></li>
+                <li><span data-l="zh">轻点准星，停在击球瞬间。拖动两端裁剪，按「重播」检查。</span><span data-l="en">Tap the crosshair to pause at impact. Drag the edges to trim, then tap Replay.</span></li>
+                <li><span data-l="zh">用左右箭头切换。点「保留」或「不保留」后，自动前往下一段待审批片段。</span><span data-l="en">Use the arrows to look around. Keep or Discard moves you to the next pending clip.</span></li>
+                <li><span data-l="zh">点「去成片」，从「更多选项」预览已保留的片段。网页只做演示，不会保存或分享文件。</span><span data-l="en">Tap Finish, then More options to preview the clips you kept. This demo never saves or shares files.</span></li>
+                <li><span data-l="zh">点左上角球标回到主页，再点「继续编辑」接着剪。</span><span data-l="en">Tap the golf ball to go home. Choose Continue Editing to pick up where you left off.</span></li>
+              </ol>
+              <button class="btn btn-accent btn-block" type="button" id="bCloseGuide"><span data-l="zh">知道了</span><span data-l="en">Got it</span></button>
+            </dialog>
+          </div>
+          <div class="sim-hint">
+            <div id="toast" role="status" aria-live="polite"></div>
+            <div id="guideDefault"></div>
           </div>
         </div>
 
         <aside class="sim-side">
           <h3><span data-l="zh">试剪小提示</span><span data-l="en">Editing tips</span></h3>
           <ol class="rules" id="rules">
-            <li data-rule="trim"><i></i><div><b><span data-l="zh">裁剪 ≠ 保留</span><span data-l="en">Trimming ≠ keeping</span></b><span data-l="zh">拖动两端只调整时长，不会改变保留状态。</span><span data-l="en">Trimming changes the length without changing your choice.</span></div></li>
-            <li data-rule="next"><i></i><div><b><span data-l="zh">切换只是查看</span><span data-l="en">Next just navigates</span></b><span data-l="zh">点 › 看下一段，不会替你保留。</span><span data-l="en">Moving on never keeps a clip for you.</span></div></li>
-            <li data-rule="kept"><i></i><div><b><span data-l="zh">只有保留的才进成片</span><span data-l="en">Only kept clips are exported</span></b><span data-l="zh">选错了可以撤回，待定片段不会加入。</span><span data-l="en">Undo a choice at any time during review. Pending clips stay out.</span></div></li>
+            <li data-rule="trim"><i></i><div><b><span data-l="zh">停在击球瞬间</span><span data-l="en">Pause at impact</span></b><span data-l="zh">点准星跳到击球点。拖动两端裁剪，松手停在这一帧。</span><span data-l="en">Tap the crosshair to jump to impact. Drag either edge and release to freeze that frame.</span></div></li>
+            <li data-rule="next"><i></i><div><b><span data-l="zh">逐段挑选</span><span data-l="en">Review at your own pace</span></b><span data-l="zh">用左右箭头浏览，点「保留」才会选中，选错了可以撤回。</span><span data-l="en">Browse with the arrows. Tap Keep to select a clip or Undo to take back a decision.</span></div></li>
+            <li data-rule="kept"><i></i><div><b><span data-l="zh">预览已保留的片段</span><span data-l="en">Preview your picks</span></b><span data-l="zh">点「去成片」，再从「…」打开成片预览。</span><span data-l="en">Tap Finish, then choose Preview Edit from the … menu.</span></div></li>
             <li data-rule="save"><i></i><div><b><span data-l="zh">保存到相册或分享</span><span data-l="en">Save or share</span></b><span data-l="zh">生成后，在 App 里点「保存到相册」或「分享」。</span><span data-l="en">After finalizing in the app, tap Save to Photos or Share.</span></div></li>
           </ol>
           <p class="fine"><span data-l="zh">演示界面经过简化，样片来自 App 新手指引中的 AI 生成画面。</span><span data-l="en">This simplified demo uses AI-generated footage from the app’s Quick Guide.</span></p>
@@ -246,7 +326,7 @@
       </div>
     </section>
 
-    <!-- HOW: sticky phone with real screenshots -->
+    <!-- HOW: bilingual illustrations of the six iPhone workflow steps -->
     <section class="section how" id="how">
       <div class="wrap">
         <header class="sec-head">
@@ -263,67 +343,164 @@
           <div class="how-steps" id="howSteps">
             <article class="step" data-shot="import">
               <span class="step-n">1</span>
-              <h3><span data-l="zh">导入录像</span><span data-l="en">Import</span></h3>
-              <p><span data-l="zh">从相册或文件选择视频。一个项目可放 1–9 段素材，累计不超过 2 小时。</span><span data-l="en">Pick videos from Photos or Files. Up to 9 videos, 2 hours total per project.</span></p>
-              <img class="step-shot" src="assets/img/ui-import.jpg" alt="Import Video screen" loading="lazy" width="600" height="1304">
+              <h3><span data-l="zh">导入视频</span><span data-l="en">Import Video</span></h3>
+              <p><span data-l="zh">从「照片」或「文件」选择练习录像。一个项目最多导入 9 段视频，总时长不超过 2 小时。</span><span data-l="en">Choose your recordings from Photos or Files. Each project holds up to 9 videos, with a 2-hour limit in total.</span></p>
+              <div class="wt-view" aria-hidden="true">
+                <div class="wt-stack">
+                  <small class="wt-hint"><span data-l="zh">点击下方「从照片选择视频」，开始制作第一条成片。</span><span data-l="en">Tap “Choose Video from Photos” below to start your first edit.</span></small>
+                  <div class="wt-panel wt-import">
+                    <div class="wt-empty">
+                      <svg viewBox="0 0 52 54" class="wt-golf"><circle cx="33" cy="12" r="4" fill="currentColor" stroke="none"/><path d="m23 20 6 2 3 12 5 15M31 33l-8 5-1 11M29 23l-5 5-10-5" stroke-width="4.4"/><path d="m14 23 14-19 6 1" stroke-width="1.6"/></svg>
+                      <strong><span data-l="zh">选择视频开始</span><span data-l="en">Add your golf swings</span></strong>
+                      <small><span data-l="zh">导入 → 分析 → 选择片段 → 预览 → 生成 → 保存</span><span data-l="en">Import → Analyze → Review → Preview → Finalize → Save</span></small>
+                      <small><span data-l="zh">最多 9 个视频，总时长不超过 2 小时</span><span data-l="en">Up to 9 videos, 2 hours total</span></small>
+                      <div class="wt-button wt-primary"><svg><use href="#wt-photos"/></svg><span data-l="zh">从照片选择视频</span><span data-l="en">Choose Video from Photos</span></div>
+                      <div class="wt-button wt-primary"><svg viewBox="0 0 24 24"><path d="M2 19V5a1 1 0 0 1 1-1h6l2 2h10a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1ZM2 9h20"/></svg><span data-l="zh">从文件选择视频</span><span data-l="en">Choose Video from Files</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </article>
-            <article class="step" data-shot="loaded">
+            <article class="step" data-shot="analyze">
               <span class="step-n">2</span>
-              <h3><span data-l="zh">分析挥杆</span><span data-l="en">Analyze</span></h3>
-              <p><span data-l="zh">选择保守、标准或灵敏三档，设定击球前后各保留几秒（0–30 秒），然后在本地查找候选片段。</span><span data-l="en">Choose Conservative, Standard or Sensitive, set how much to keep before and after impact (0–30 s), and find candidate clips on-device.</span></p>
-              <img class="step-shot" src="assets/img/ui-loaded.jpg" alt="Analyze Swings screen" loading="lazy" width="600" height="1304">
+              <h3><span data-l="zh">分析挥杆</span><span data-l="en">Analyze Swings</span></h3>
+              <p><span data-l="zh">击球前后各留多久？两边都能单独设置 0–30 秒。选好灵敏度，点「分析挥杆」，iPhone 会在本机找出候选片段。</span><span data-l="en">Keep 0–30 seconds on each side of impact. Choose a sensitivity, then tap Analyze Swings to find clips on your iPhone.</span></p>
+              <div class="wt-view" aria-hidden="true">
+                <div class="wt-stack">
+                  <small class="wt-hint"><span data-l="zh">灵敏度先用「标准」，然后点击「分析挥杆」。</span><span data-l="en">Start with “Standard” sensitivity, then tap “Analyze Swings”.</span></small>
+                  <div class="wt-panel wt-analysis">
+                    <div class="wt-row">
+                      <div class="wt-time"><div><small><span data-l="zh">击球前</span><span data-l="en">Before Impact</span></small>3.0s</div><b>−</b><b>+</b></div>
+                      <div class="wt-time"><div><small><span data-l="zh">击球后</span><span data-l="en">After Impact</span></small>3.0s</div><b>−</b><b>+</b></div>
+                    </div>
+                    <div class="wt-sensitive">
+                      <small><svg><use href="#wt-sliders"/></svg><span data-l="zh">灵敏度</span><span data-l="en">Sensitivity</span></small>
+                      <div class="wt-row">
+                        <div class="wt-button"><span data-l="zh">保守</span><span data-l="en">Conservative</span></div>
+                        <div class="wt-button wt-selected"><span data-l="zh">标准</span><span data-l="en">Standard</span></div>
+                        <div class="wt-button"><span data-l="zh">灵敏</span><span data-l="en">Sensitive</span></div>
+                      </div>
+                    </div>
+                    <div class="wt-button wt-primary"><span data-l="zh">分析挥杆</span><span data-l="en">Analyze Swings</span></div>
+                    <div class="wt-meta"><svg><use href="#wt-film"/></svg>Practice.mp4 <small>00:48</small></div>
+                    <div class="wt-frame"><img loading="lazy" src="assets/frames/m/s07.jpg" width="480" height="854" alt=""></div>
+                  </div>
+                </div>
+              </div>
             </article>
-            <article class="step" data-shot="review-before">
+            <article class="step" data-shot="review">
               <span class="step-n">3</span>
-              <h3><span data-l="zh">选择片段</span><span data-l="en">Review and trim</span></h3>
-              <p><span data-l="zh">拖动两端调整时长，点「保留」或「不保留」。选错了可以撤回。</span><span data-l="en">Drag the edges to trim, then tap Keep or Discard. Tap Undo to take back a choice.</span></p>
-              <img class="step-shot" src="assets/img/ui-review-before.jpg" alt="Review Clips screen, Pending" loading="lazy" width="600" height="1304">
+              <h3><span data-l="zh">逐段审批</span><span data-l="en">Review Clips</span></h3>
+              <p><span data-l="zh">点「重播」再看一遍，拖动时间轴两端微调。点「保留」或「不保留」做决定，选错了可以撤回。</span><span data-l="en">Tap Replay to watch again. Drag the ends of the timeline to trim, then choose Keep or Discard. Tap Undo to take back a choice.</span></p>
+              <div class="wt-view" aria-hidden="true">
+                <div class="wt-stack">
+                  <div class="wt-frame"><img loading="lazy" src="assets/frames/m/s17.jpg" width="480" height="854" alt=""></div>
+                  <div class="wt-review">
+                    <div class="wt-row">
+                      <strong><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg>00:16.5</strong>
+                      <small><b>◌ &nbsp;<span data-l="zh">待审批</span><span data-l="en">Pending</span></b><br><span data-l="zh">拖到边缘并停留，可继续延长</span><span data-l="en">Hold at an edge to keep extending</span></small>
+                    </div>
+                    <div class="wt-trim"><i></i></div>
+                    <small class="wt-row"><span>00:13.5</span><span data-l="zh">6.0 秒</span><span data-l="en">6.0s</span><span>00:19.5</span></small>
+                    <div class="wt-row wt-kept"><span data-l="zh">已保留 1 段 · 去成片 〉</span><span data-l="en">1 kept · Finish ›</span><small><svg viewBox="0 0 24 24"><path d="m9 3-6 6 6 6M4 9h10a6 6 0 0 1 0 12H8"/></svg><span data-l="zh">撤回</span><span data-l="en">Undo</span></small></div>
+                    <div class="wt-row wt-actions">
+                      <svg viewBox="0 0 24 24"><path d="m16 4-8 8 8 8"/></svg>
+                      <span>× &nbsp;<span data-l="zh">不保留</span><span data-l="en">Discard</span></span>
+                      <span>↺ &nbsp;<span data-l="zh">重播</span><span data-l="en">Replay</span></span>
+                      <span>✓ &nbsp;<span data-l="zh">保留</span><span data-l="en">Keep</span></span>
+                      <svg viewBox="0 0 24 24"><path d="m8 4 8 8-8 8"/></svg>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </article>
-            <article class="step" data-shot="output-options">
+            <article class="step" data-shot="preview">
               <span class="step-n">4</span>
-              <h3><span data-l="zh">预览已选片段</span><span data-l="en">Preview</span></h3>
-              <p><span data-l="zh">把保留的几杆按顺序连起来看一遍。想再调一下，就返回修改片段。</span><span data-l="en">Watch your picks back to back. Tap Edit Clips to fine-tune your selection.</span></p>
-              <img class="step-shot" src="assets/img/ui-output-options.jpg" alt="Preview Edit" loading="lazy" width="600" height="1304">
+              <h3><span data-l="zh">成片预览</span><span data-l="en">Preview Edit</span></h3>
+              <p><span data-l="zh">点「去成片」，从「…」菜单选择「成片预览」。只会连播已保留的片段，待审批的片段不会加入成片。</span><span data-l="en">Tap Finish, then choose Preview Edit from the … menu. Only the swings you kept play back. Pending clips stay out of the edit.</span></p>
+              <div class="wt-view" aria-hidden="true">
+                <div class="wt-stack">
+                  <div class="wt-panel wt-frame"><img loading="lazy" src="assets/frames/m/s25.jpg" width="480" height="854" alt=""></div>
+                  <div class="wt-panel wt-preview">
+                    <div class="wt-row"><strong><svg><use href="#wt-film"/></svg><span data-l="zh">成片预览</span><span data-l="en">Preview Edit</span></strong><b>1/2</b><div class="wt-button">×</div></div>
+                    <div class="wt-transport">
+                      <svg viewBox="0 0 24 24"><path d="M5 5v14M19 5 8 12l11 7Z"/></svg>
+                      <svg viewBox="0 0 24 24"><path d="M8.5 5v14m7-14v14" stroke-width="3.5"/></svg>
+                      <svg viewBox="0 0 24 24"><path d="M19 5v14M5 5l11 7-11 7Z"/></svg>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </article>
             <article class="step" data-shot="finalize">
               <span class="step-n">5</span>
-              <h3><span data-l="zh">生成成片</span><span data-l="en">Finalize</span></h3>
-              <p><span data-l="zh">选「合并成一条」做练习集锦，或选「每段单独生成」把每一杆存成独立视频。然后点「生成成片」。</span><span data-l="en">Choose Merge Clips for a highlight reel or Separate Clips for individual videos. Tap Finalize Clips to prepare your edit.</span></p>
-              <div class="step-detail">
-                <span><span data-l="zh">选择生成方式</span><span data-l="en">Choose an output</span></span>
-                <div class="control-detail"><img src="assets/img/ui-output-options.jpg" loading="lazy" alt="Merge Clips, Separate Clips, Finalize Clips"></div>
-                <span class="detail-arrow" aria-hidden="true">↓</span>
-                <span><span data-l="zh">生成后可保存或分享</span><span data-l="en">Ready to save or share</span></span>
-                <div class="control-detail"><img src="assets/img/ui-ready-save.jpg" loading="lazy" alt="Save to Photos, Share"></div>
+              <h3><span data-l="zh">生成成片</span><span data-l="en">Finalize Clips</span></h3>
+              <p><span data-l="zh">选「合并成一条」做练习集锦，或选「每段单独生成」让每一杆单独成片。点「生成成片」后，视频还在 App 里。</span><span data-l="en">Choose Merge Clips for a highlight reel or Separate Clips for individual swings. Tap Finalize Clips to create the videos in CutCut.</span></p>
+              <div class="wt-view" aria-hidden="true">
+                <div class="wt-stack">
+                  <div class="wt-panel wt-frame"><img loading="lazy" src="assets/frames/m/s35.jpg" width="480" height="854" alt=""></div>
+                  <div class="wt-panel wt-output">
+                    <div class="wt-mode"><div><span data-l="zh">合并成一条</span><span data-l="en">Merge Clips</span></div><div><span data-l="zh">每段单独生成</span><span data-l="en">Separate Clips</span></div></div>
+                    <small><svg viewBox="0 0 24 24"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4ZM9 5v14"/></svg><span data-l="zh">剩余 2 次免费保存或分享</span><span data-l="en">2 free saves or shares remaining</span></small>
+                    <div class="wt-button wt-primary"><svg viewBox="0 0 24 24"><path d="m4 8 3-3 15 15-3 3ZM8 12l3-3M3 1v4M1 3h4m10 0v5m-2-2.5h4M5 14v4m-2-2h4"/></svg><span data-l="zh">生成成片</span><span data-l="en">Finalize Clips</span></div>
+                  </div>
+                </div>
               </div>
             </article>
-            <article class="step" data-shot="saved">
+            <article class="step" data-shot="save">
               <span class="step-n">6</span>
-              <h3><span data-l="zh">保存或分享</span><span data-l="en">Save or share</span></h3>
-              <p><span data-l="zh">点「保存到相册」，或通过系统分享发给教练。相册里的原视频不会被改动。</span><span data-l="en">Tap Save to Photos or Share to send a clip to your coach. Your original stays untouched.</span></p>
-              <img class="step-shot" src="assets/img/ui-saved.jpg" alt="Saved to Photos" loading="lazy" width="600" height="1304">
+              <h3><span data-l="zh">保存到相册</span><span data-l="en">Save to Photos</span></h3>
+              <p><span data-l="zh">看到「待保存」时，点「保存到相册」，等状态变成「已保存到相册」。也可以点「分享」发给教练，原视频不会被改动。</span><span data-l="en">When you see Ready to save, tap Save to Photos and wait for Saved to Photos. Or tap Share to send it to your coach. Your original stays intact.</span></p>
+              <div class="wt-view" aria-hidden="true">
+                <div class="wt-stack">
+                  <div class="wt-panel wt-frame"><img loading="lazy" src="assets/frames/m/s47.jpg" width="480" height="854" alt=""></div>
+                  <div class="wt-panel wt-output">
+                    <strong><svg><use href="#wt-film"/></svg><span data-l="zh">2 个片段已合成，待保存</span><span data-l="en">2 clips merged · Ready to save</span></strong>
+                    <div class="wt-button wt-primary"><svg viewBox="0 0 24 24"><path d="M12 1v14m-5-5 5 5 5-5M7 6H3v16h18V6h-4"/></svg><span data-l="zh">保存到相册</span><span data-l="en">Save to Photos</span></div>
+                    <div class="wt-row">
+                      <div class="wt-button"><svg viewBox="0 0 24 24"><path d="M12 15V1M7 6l5-5 5 5M7 9H3v13h18V9h-4"/></svg><span data-l="zh">分享</span><span data-l="en">Share</span></div>
+                      <div class="wt-button"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8V2m0 6h-6"/></svg><span data-l="zh">重新生成</span><span data-l="en">Finalize Again</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </article>
           </div>
-          <div class="how-phone" aria-hidden="true">
-            <div class="phone">
-              <div class="phone-screen" id="howScreen">
-                <img src="assets/img/ui-import.jpg" alt="" data-k="import" class="on">
-                <img src="assets/img/ui-loaded.jpg" alt="" data-k="loaded" loading="lazy">
-                <img src="assets/img/ui-review-before.jpg" alt="" data-k="review-before" loading="lazy">
-                <img src="assets/img/ui-output-options.jpg" alt="" data-k="output-options" loading="lazy">
-                <div class="step-detail" data-k="finalize">
-                  <span><span data-l="zh">选择生成方式</span><span data-l="en">Choose an output</span></span>
-                  <div class="control-detail"><img src="assets/img/ui-output-options.jpg" loading="lazy" alt="Merge Clips, Separate Clips, Finalize Clips"></div>
-                  <span class="detail-arrow" aria-hidden="true">↓</span>
-                  <span><span data-l="zh">生成后可保存或分享</span><span data-l="en">Ready to save or share</span></span>
-                  <div class="control-detail"><img src="assets/img/ui-ready-save.jpg" loading="lazy" alt="Save to Photos, Share"></div>
-                </div>
-                <img src="assets/img/ui-saved.jpg" alt="" data-k="saved" loading="lazy">
-              </div>
-            </div>
-            <p class="cap"><span data-l="zh">真实 App 界面（英文版）· 画面中的挥杆为插画示例</span><span data-l="en">Real app screens · the swing shown is an illustrated sample</span></p>
+          <div class="how-phone">
+            <div class="phone" aria-hidden="true"><div class="phone-screen" id="howScreen"></div></div>
+            <p class="cap"><span data-l="zh">根据 App 制作的界面示意 · AI 生成画面</span><span data-l="en">Illustrations based on the app · AI-generated footage</span></p>
           </div>
         </div>
+        <svg class="wt-symbols" width="0" height="0" aria-hidden="true">
+          <symbol id="wt-photos" viewBox="0 0 24 24"><path d="M4 16H2V3h15v2"/><rect x="6" y="7" width="16" height="14" rx="2"/><circle cx="11" cy="12" r="1.3"/><path d="m7 20 4-4 2 2 4-5 5 5"/></symbol>
+          <symbol id="wt-sliders" viewBox="0 0 24 24"><path d="M2 5h12m4 0h4M2 12h5m4 0h11M2 19h11m4 0h5"/><circle cx="16" cy="5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="19" r="2"/></symbol>
+          <symbol id="wt-film" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="1.5"/><path d="M6 4v16M18 4v16M2 8h4m-4 4h20M2 16h4M18 8h4m-4 8h4"/></symbol>
+        </svg>
+        <template id="wtHeader">
+          <div class="wt-status">
+            9:41 <i></i>
+            <svg viewBox="0 0 67 14" fill="currentColor" stroke="none"><path d="M0 13v-3h3v3Zm5 0V7h3v6Zm5 0V4h3v9Zm5 0V1h3v12ZM23 4q9-8 18 0l-2 2q-7-6-14 0Zm3 3q6-5 12 0l-2 2q-4-4-8 0Zm3 3q3-3 6 0l-3 3Z"/><rect x="45" y="1" width="20" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1" opacity=".6"/><rect x="47" y="3" width="16" height="8" rx="1"/></svg>
+          </div>
+          <div class="wt-tools">
+            <img loading="lazy" src="assets/img/icon-256.jpg" width="36" height="36" alt="">
+            <div class="wt-button wt-adjust"><svg><use href="#wt-sliders"/></svg></div>
+            <div class="wt-button"><svg><use href="#wt-photos"/></svg></div>
+            <div class="wt-button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20M4 6q8 3 16 0M4 18q8-3 16 0"/></svg></div>
+          </div>
+          <div class="wt-guide">
+            <div><b></b></div>
+            <span class="wt-ordinal">2 / 4</span>
+            <div class="wt-help"><b>?</b><span data-l="zh">新手指引</span><span data-l="en">Quick Guide</span></div>
+            <div class="wt-progress"></div>
+          </div>
+        </template>
+        <template id="wtSummary">
+          <div class="wt-row wt-summary">
+            <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m7 12 4 4 6-8"/></svg><span data-l="zh">逐段审批完成</span><span data-l="en">Clip Review Complete</span></div>
+            <div class="wt-button"><svg><use href="#wt-sliders"/></svg><span data-l="zh">修改片段</span><span data-l="en">Edit Clips</span></div>
+            <div class="wt-button">•••</div>
+          </div>
+        </template>
       </div>
     </section>
 
@@ -336,7 +513,7 @@
         </header>
         <div class="bento">
           <article class="card">
-            <div class="mini-seg" aria-hidden="true"><span>Conservative</span><span class="on">Standard</span><span>Sensitive</span></div>
+            <div class="mini-seg" aria-hidden="true"><span data-l="zh">保守</span><span data-l="en">Conservative</span><span class="on" data-l="zh">标准</span><span class="on" data-l="en">Standard</span><span data-l="zh">灵敏</span><span data-l="en">Sensitive</span></div>
             <h3><span data-l="zh">三档灵敏度</span><span data-l="en">Three sensitivities</span></h3>
             <p><span data-l="zh">漏了几杆？提高灵敏度再分析一次。候选太多时可以调低。</span><span data-l="en">Missed a swing? Increase sensitivity and analyze again. Lower it if you get too many clips.</span></p>
           </article>
@@ -372,8 +549,8 @@
                 <path d="M24 13v12l8 5"/>
               </g>
             </svg>
-            <h3><span data-l="zh">回家接着剪</span><span data-l="en">Pick up where you left off</span></h3>
-            <p><span data-l="zh">练习场上没剪完？回到首页，在当前项目上点「继续编辑」。</span><span data-l="en">Left the range mid-edit? Tap Continue Editing on your current project from the home screen.</span></p>
+            <h3><span data-l="zh">回主页，接着剪</span><span data-l="en">Pick up where you left off</span></h3>
+            <p><span data-l="zh">点左上角的球标回到主页，查看审批进度，点「继续编辑」接着剪。</span><span data-l="en">Tap the logo at the top left to check your progress on the home screen, then tap Continue Editing.</span></p>
           </article>
         </div>
       </div>
@@ -449,7 +626,7 @@
               <li><span data-l="zh">用完 2 个免费项目后，解锁即可继续分析新项目</span><span data-l="en">After your 2 free projects, unlock Pro to analyze new projects</span></li>
               <li><span data-l="zh">用同一 Apple 账号即可恢复购买</span><span data-l="en">Restore with the same Apple Account</span></li>
             </ul>
-            <a class="btn btn-lime btn-block" href="https://apps.apple.com/app/id6807457043" target="_blank" rel="noopener"><span data-l="zh">在 App Store 下载</span><span data-l="en">Download on the App Store</span></a>
+            <a class="btn btn-accent btn-block" href="https://apps.apple.com/app/id6807457043" target="_blank" rel="noopener"><span data-l="zh">在 App Store 下载</span><span data-l="en">Download on the App Store</span></a>
           </article>
         </div>
         <p class="fine center"><span data-l="zh">中国大陆 ¥45，美国 US$9.99。实际金额以所在地区的 App 内购买页面为准。</span><span data-l="en">US$9.99 in the US and ¥45 in mainland China. Check the in-app purchase screen for your local price.</span></p>
